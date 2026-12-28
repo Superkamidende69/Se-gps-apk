@@ -4,7 +4,7 @@ Spatial Atlas is a local web map for Space Engineers GPS data. It turns the GPS 
 
 ## Install the Android app
 
-Download the signed [Spatial Atlas APK](./Spatial-Atlas-Android.apk) and install it on a 64-bit device running Android 7.0 or newer.
+Download the signed [Spatial Atlas APK](./Spatial-Atlas-Android.apk) and install it on a device running Android 7.0 or newer. The APK supports 32-bit ARM, 64-bit ARM, and x86-64 Android.
 If Android prompts you, allow APK installation for the app that opened the
 download. Launch **Spatial Atlas** and create the on-device administrator on
 the first run. The Android app includes the Atlas backend and stores accounts,
@@ -18,7 +18,7 @@ to return to your local entries. MySQL connection details last for the current
 app process. Existing PC Atlas accounts and preferences live in the PC install,
 so create an account in the Android app.
 
-To build the APK from source, install a JDK 17 or newer, Python 3.12, and the
+To build the APK from source, install a JDK 17 or newer, Python 3.11, and the
 Android SDK platform 35. Build from the repository root with these commands.
 
 ```sh
