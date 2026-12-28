@@ -3,6 +3,8 @@ plugins {
     id 'com.chaquo.python' version '17.0.0'
 }
 
+def supportedAbis = providers.gradleProperty('atlasArm64Only').isPresent()
+    ? ['arm64-v8a'] : ['armeabi-v7a', 'arm64-v8a', 'x86_64']
 def atlasRoot = rootDir.parentFile
 def atlasPython = layout.buildDirectory.dir('generated/atlasPython')
 def stageAtlas = tasks.register('stageAtlas', Sync) {
@@ -27,7 +29,7 @@ android {
         versionCode 2
         versionName '1.0.1'
         ndk {
-            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+            abiFilters.addAll(supportedAbis)
         }
     }
 

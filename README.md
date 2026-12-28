@@ -8,8 +8,9 @@ Download the signed [Spatial Atlas APK](./Spatial-Atlas-Android.apk) for
 Android 7.0 or newer. The APK supports 32-bit ARM, 64-bit ARM, and x86-64
 Android. If the direct download gives an error, download the
 [repository ZIP](https://codeload.github.com/Superkamidende69/Se-gps-apk/zip/refs/heads/main)
-and extract `Spatial-Atlas-Android.apk`. Open the APK from your tablet’s
-Downloads folder. If Android prompts you, allow APK installation for the
+and extract `Spatial-Atlas-Android.apk`. For the Samsung Galaxy Tab A11+ and other 64-bit ARM devices, download the
+[smaller ARM64 APK](./Spatial-Atlas-Galaxy-ARM64.apk) (about 23 MB). Open the
+APK from your tablet’s Downloads folder. If Android prompts you, allow APK installation for the
 app that opened the file. Launch **Spatial Atlas** and create the on-device administrator on
 the first run. The Android app includes the Atlas backend and stores accounts,
 preferences, and local GPS entries in its private storage.
@@ -30,7 +31,8 @@ cd android
 ./gradlew :app:assembleDebug
 ```
 
-On Windows, use `gradlew.bat :app:assembleDebug`. Gradle writes the debug APK to
+Pass `-PatlasArm64Only` to build the ARM64-only APK. On Windows, use
+`gradlew.bat :app:assembleDebug`. Gradle writes the debug APK to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Start the atlas
