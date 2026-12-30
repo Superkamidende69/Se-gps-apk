@@ -712,6 +712,17 @@ class Handler(SimpleHTTPRequestHandler):
             save_visibility(actor, "gps", saved["id"], incoming["visibility"])
         return saved
 
+    def save_database_login(self, config):
+        pass
+
+    def connect_map(self, config):
+        global ACTIVE_CONFIG, ENTRY_COLUMNS
+        with pymysql.connect(**config, connect_timeout=8):
+            pass
+        self.save_database_login(config)
+        ACTIVE_CONFIG = config
+        ENTRY_COLUMNS = None
+
     def update_gps(self, actor, incoming):
         if "visibility" in incoming:
             checked_visibility(actor, "gps", incoming["id"], incoming["visibility"])
@@ -811,7 +822,6 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
-        global ACTIVE_CONFIG, ENTRY_COLUMNS
         path = urlparse(self.path).path
         try:
             incoming = self.read_json()
@@ -898,10 +908,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not self.require_user({"leader", "admin"}):
                     return
                 config = {"host": incoming["host"], "port": int(incoming["port"]), "user": incoming["user"], "password": incoming.get("password", ""), "database": incoming["database"]}
-                with pymysql.connect(**config, connect_timeout=8):
-                    pass
-                ACTIVE_CONFIG = config
-                ENTRY_COLUMNS = None
+                self.connect_map(config)
                 self.send_json({"ok": True})
                 return
             self.send_error(404)

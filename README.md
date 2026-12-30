@@ -19,9 +19,15 @@ Open **Atlas → Add GPS location** and paste a Space Engineers GPS string.
 On-device entries can be added, edited, or deleted without a PC, Wi-Fi, or MySQL.
 To view a live Navigator database, open **Data source → Connect and import GPS**
 and enter a MySQL hostname or IP the phone can reach. Use **Use on-device GPS**
-to return to your local entries. MySQL connection details last for the current
-app process. Existing PC Atlas accounts and preferences live in the PC install,
+to return to your local entries. Android saves a successful MySQL login with
+Android Keystore encryption and remembers the selected data source. Use
+**Reconnect saved MySQL** to switch back or **Forget saved MySQL login** to
+remove it. A MySQL login entered in an older APK needs to be entered once after
+upgrading. Existing PC Atlas accounts and preferences live in the PC install,
 so create an account in the Android app.
+
+The **Layers → Stars & nebulae** toggle controls the updated sky. Atlas draws a
+colorful canvas sky on devices where WebGL is unavailable.
 
 To build the APK from source, install a JDK 17 or newer, Python 3.11, and the
 Android SDK platform 35. Build from the repository root with these commands.

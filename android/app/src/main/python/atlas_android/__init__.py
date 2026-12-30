@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import math
 import secrets
 import threading
@@ -16,6 +17,7 @@ import server
 
 SITE = Path(__file__).with_name("site")
 DEVICE_CLUSTER = "On-device GPS"
+DATABASE_MANAGERS = {"leader", "admin"}
 GPS_EDITORS = {"trusted", "council", "leader", "admin"}
 SOURCE_LOCK = threading.RLock()
 START_LOCK = threading.Lock()
@@ -137,19 +139,61 @@ class AndroidHandler(server.Handler):
                 if "visibility" in incoming:
                     set_device_visibility(conn, actor, gps_id, incoming["visibility"])
 
+    def store_mysql_profile(self, profile):
+        store = self.server.database_store
+        if store is not None:
+            try:
+                if profile:
+                    store.save(json.dumps(profile))
+                else:
+                    store.clear()
+            except Exception as exc:
+                raise RuntimeError("Could not update the saved MySQL login.") from exc
+        self.server.mysql_profile = profile
+
+    def save_database_login(self, config):
+        self.store_mysql_profile({"config": config, "enabled": True})
+
+    def connect_map(self, config):
+        super().connect_map({**config, "read_timeout": 8, "write_timeout": 8})
+
+    def do_GET(self):
+        if urlparse(self.path).path != "/api/database-source":
+            return super().do_GET()
+        if self.require_user(DATABASE_MANAGERS):
+            with SOURCE_LOCK:
+                self.send_json({
+                    "saved_mysql": self.server.mysql_profile is not None,
+                    "source": "device" if server.ACTIVE_CONFIG is None else "mysql",
+                })
+
     def do_POST(self):
-        if urlparse(self.path).path == "/api/connect":
+        path = urlparse(self.path).path
+        if path == "/api/connect":
             with SOURCE_LOCK:
-                super().do_POST()
-        elif urlparse(self.path).path == "/api/use-device":
-            if not self.require_user({"leader", "admin"}):
-                return
+                return super().do_POST()
+        if path not in {"/api/use-device", "/api/reconnect-mysql", "/api/forget-mysql"}:
+            return super().do_POST()
+        if not self.require_user(DATABASE_MANAGERS):
+            return
+        try:
             with SOURCE_LOCK:
-                server.ACTIVE_CONFIG = None
-                server.ENTRY_COLUMNS = None
+                profile = self.server.mysql_profile
+                if path == "/api/reconnect-mysql":
+                    if profile is None:
+                        self.send_json({"error": "No MySQL login is saved on this device."}, 404)
+                        return
+                    self.connect_map(profile["config"])
+                else:
+                    if path == "/api/forget-mysql":
+                        self.store_mysql_profile(None)
+                    elif profile:
+                        self.store_mysql_profile({**profile, "enabled": False})
+                    server.ACTIVE_CONFIG = None
+                    server.ENTRY_COLUMNS = None
             self.send_json({"ok": True})
-        else:
-            super().do_POST()
+        except Exception as exc:
+            self.send_json({"error": str(exc)}, 400)
 
     def do_DELETE(self):
         path = urlparse(self.path).path
@@ -177,7 +221,18 @@ class AndroidHandler(server.Handler):
             self.send_json({"ok": True})
 
 
-def start(files_dir, port):
+def read_mysql_profile(store):
+    if store is None:
+        return None
+    try:
+        data = store.load()
+        return json.loads(data) if data else None
+    except Exception:
+        logging.warning("Unable to restore the saved MySQL login.")
+        return None
+
+
+def start(files_dir, port, database_store=None):
     global bridge
     with START_LOCK:
         if bridge is None:
@@ -203,6 +258,11 @@ def start(files_dir, port):
                 if not port:
                     raise
                 bridge = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+            bridge.database_store = database_store
+            bridge.mysql_profile = read_mysql_profile(database_store)
+            if bridge.mysql_profile and bridge.mysql_profile.get("enabled"):
+                server.ACTIVE_CONFIG = bridge.mysql_profile["config"]
+            server.ENTRY_COLUMNS = None
             bridge.app_cookie = secrets.token_urlsafe(32)
             threading.Thread(target=bridge.serve_forever, name="atlas-http", daemon=True).start()
         return {"port": bridge.server_port, "cookie": bridge.app_cookie}

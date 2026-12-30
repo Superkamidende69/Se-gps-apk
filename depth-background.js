@@ -1,12 +1,13 @@
 /* NASA/Tycho cube textures from Cesium; see assets/skybox/README.md. */
 (() => {
   const surface = document.createElement('canvas');
+  const maxPixelRatio = new URLSearchParams(location.search).has('android') ? 1 : 2;
   const gl = surface.getContext('webgl', {alpha:false, antialias:false, preserveDrawingBuffer:true});
   let ready = false, program, angles, aspect, lastFrame = '';
   const redraw = () => { if (typeof draw === 'function') draw(); };
   window.drawAtlasBackdrop = (context, {w,h,yaw,pitch}) => {
     if (!ready || !w || !h) return false;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const ratio = Math.min(window.devicePixelRatio || 1, maxPixelRatio);
     const width = Math.max(1, Math.round(w*ratio)), height = Math.max(1, Math.round(h*ratio));
     const frame = `${width}:${height}:${yaw}:${pitch}`;
     if (frame !== lastFrame) {
@@ -39,7 +40,11 @@
         void main(){uv=position; gl_Position=vec4(position,0.0,1.0);}
       `);
       const fragment=shader(gl.FRAGMENT_SHADER,`
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
         precision highp float;
+        #else
+        precision mediump float;
+        #endif
         varying vec2 uv; uniform samplerCube stars; uniform vec2 angles; uniform float aspect;
         float hash3(vec3 p) {
           p=fract(p*0.1031);

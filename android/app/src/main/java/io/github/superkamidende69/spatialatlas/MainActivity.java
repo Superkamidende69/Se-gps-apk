@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -39,7 +40,8 @@ public final class MainActivity extends Activity {
             }
             var preferences = getSharedPreferences("atlas", MODE_PRIVATE);
             var backend = Python.getInstance().getModule("atlas_android").callAttr(
-                    "start", getFilesDir().getAbsolutePath(), preferences.getInt("backend_port", 0)).asMap();
+                    "start", getFilesDir().getAbsolutePath(), preferences.getInt("backend_port", 0),
+                    new DatabaseLoginStore(getApplicationContext())).asMap();
             int port = backend.get(PyObject.fromJava("port")).toInt();
             String accessCookie = backend.get(PyObject.fromJava("cookie")).toString();
             preferences.edit().putInt("backend_port", port).apply();
@@ -74,6 +76,7 @@ public final class MainActivity extends Activity {
         var settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         webView.setWebChromeClient(new WebChromeClient());

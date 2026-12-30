@@ -6,14 +6,14 @@ let selected = null, measureOrigin = null, currentPosition = null, focusedRegion
 const labelBoxes = [];
 const backgroundRandom=seed=>{const value=Math.sin(seed*127.1+311.7)*43758.5453123;return value-Math.floor(value)};
 const backgroundStars=Array.from({length:420},(_,index)=>{const altitude=backgroundRandom(index*3+1)*2-1,azimuth=backgroundRandom(index*3+2)*Math.PI*2,radius=Math.sqrt(1-altitude*altitude);return{x:Math.cos(azimuth)*radius,y:altitude,z:Math.sin(azimuth)*radius,size:.35+backgroundRandom(index*3+3)*1.8,alpha:.16+backgroundRandom(index*3+4)*.56,tint:backgroundRandom(index*3+5)}});
-const skyNebulaPalette=['48,133,150','108,71,151','51,133,111','164,80,110','50,102,164'];
-const skyNebulae=Array.from({length:8},(_,index)=>{const altitude=backgroundRandom(index*7+61)*2-1,azimuth=backgroundRandom(index*7+62)*Math.PI*2,radius=Math.sqrt(1-altitude*altitude);return{x:Math.cos(azimuth)*radius,y:altitude,z:Math.sin(azimuth)*radius,size:.21+backgroundRandom(index*7+63)*.25,alpha:.14+backgroundRandom(index*7+64)*.12,color:skyNebulaPalette[index%skyNebulaPalette.length],stretch:2+backgroundRandom(index*7+65)*2.8,tilt:backgroundRandom(index*7+66)*Math.PI}});
+const skyNebulaPalette=['54,155,222','134,85,213','57,163,192','213,78,142','66,103,217'];
+const skyNebulae=Array.from({length:8},(_,index)=>{const altitude=backgroundRandom(index*7+61)*2-1,azimuth=backgroundRandom(index*7+62)*Math.PI*2,radius=Math.sqrt(1-altitude*altitude);return{x:Math.cos(azimuth)*radius,y:altitude,z:Math.sin(azimuth)*radius,size:.21+backgroundRandom(index*7+63)*.25,alpha:.23+backgroundRandom(index*7+64)*.17,color:skyNebulaPalette[index%skyNebulaPalette.length],stretch:2+backgroundRandom(index*7+65)*2.8,tilt:backgroundRandom(index*7+66)*Math.PI}});
 const skyDust=Array.from({length:60},(_,index)=>{const altitude=backgroundRandom(index*5+103)*2-1,azimuth=backgroundRandom(index*5+104)*Math.PI*2,radius=Math.sqrt(1-altitude*altitude);return{x:Math.cos(azimuth)*radius,y:altitude,z:Math.sin(azimuth)*radius,size:.45+backgroundRandom(index*5+105)*1.6,alpha:.035+backgroundRandom(index*5+106)*.11,tint:backgroundRandom(index*5+107)}});
 const skyBandA={x:.82,y:.31,z:.48},skyBandB={x:-.36,y:.9,z:-.24},skyBandNormal={x:-.5,y:.05,z:.86};
 function skyBandPoint(index,seed,width=.16){const angle=backgroundRandom(index*seed+191)*Math.PI*2,offset=(backgroundRandom(index*(seed+3)+197)-.5)*width,x=skyBandA.x*Math.cos(angle)+skyBandB.x*Math.sin(angle)+skyBandNormal.x*offset,y=skyBandA.y*Math.cos(angle)+skyBandB.y*Math.sin(angle)+skyBandNormal.y*offset,z=skyBandA.z*Math.cos(angle)+skyBandB.z*Math.sin(angle)+skyBandNormal.z*offset,length=Math.hypot(x,y,z);return{x:x/length,y:y/length,z:z/length}}
 const skyBandDust=Array.from({length:120},(_,index)=>({...skyBandPoint(index,17,.24),size:.7+backgroundRandom(index*5+211)*2.5,alpha:.06+backgroundRandom(index*5+212)*.11,tint:backgroundRandom(index*5+213)}));
 const skyBandStars=Array.from({length:112},(_,index)=>({...skyBandPoint(index,23,.16),size:.5+backgroundRandom(index*5+229)*1.7,alpha:.24+backgroundRandom(index*5+230)*.5,tint:backgroundRandom(index*5+231)}));
-const skyBandWisps=Array.from({length:13},(_,index)=>({...skyBandPoint(index,31,.18),size:.15+backgroundRandom(index*7+251)*.15,alpha:.1+backgroundRandom(index*7+252)*.09,color:skyNebulaPalette[(index+2)%skyNebulaPalette.length],stretch:3.2+backgroundRandom(index*7+253)*3.2,tilt:backgroundRandom(index*7+254)*Math.PI}));
+const skyBandWisps=Array.from({length:13},(_,index)=>({...skyBandPoint(index,31,.18),size:.15+backgroundRandom(index*7+251)*.15,alpha:.17+backgroundRandom(index*7+252)*.14,color:skyNebulaPalette[(index+2)%skyNebulaPalette.length],stretch:3.2+backgroundRandom(index*7+253)*3.2,tilt:backgroundRandom(index*7+254)*Math.PI}));
 const overviewToggle=document.createElement('button');overviewToggle.id='overviewToggle';overviewToggle.className='map-action-button';overviewToggle.style.cssText='position:relative;z-index:3;pointer-events:auto;margin-top:13px';overviewToggle.textContent='◈ All clusters';document.querySelector('.top-left').append(overviewToggle);overviewToggle.onclick=()=>setOverviewMode(overviewMode==='regions'?'clusters':'regions');
 const viewCube=document.getElementById('viewCube'),orientationCube=document.getElementById('orientationCube');function updateViewCube(){if(orientationCube)orientationCube.style.transform=`rotateX(${pitch}rad) rotateY(${yaw}rad)`}function setCubeView(view){if(view==='home'){yaw=-.48;pitch=.25}else if(view==='front'){yaw=0;pitch=0}else if(view==='back'){yaw=Math.PI;pitch=0}else if(view==='right'){yaw=-Math.PI/2;pitch=0}else if(view==='left'){yaw=Math.PI/2;pitch=0}else if(view==='top'){yaw=0;pitch=1.05}else if(view==='bottom'){yaw=0;pitch=-1.05}else return;panX=0;panY=0;draw()}viewCube?.addEventListener('click',event=>{const view=event.target.closest('[data-view]')?.dataset.view;if(view)setCubeView(view)});
 let visibleCache = null, projectionCenter = {x:0,y:0,z:0}, projectionExtent = 1;
@@ -231,33 +231,76 @@ canvas.onwheel = event => {
   setZoom(zoom * (event.deltaY > 0 ? .86 : 1.16));
 };
 const setZoom=value=>{zoom=Math.max(.2,Math.min(5,Number(value)));document.getElementById('zoomLabel').textContent=Math.round(zoom*100)+'%';document.getElementById('zoomSlider').value=Math.round(zoom*100);draw()};document.getElementById('zoomSlider').oninput=e=>setZoom(e.target.value/100);document.getElementById('zoomIn').onclick=()=>setZoom(zoom*1.2);document.getElementById('zoomOut').onclick=()=>setZoom(zoom*.84);const centerView=()=>{yaw=-.48;pitch=.25;panX=0;panY=0;setZoom(1)};const returnToMainMap=()=>{clearRegionHover();focusedRegion=null;focusedCluster=null;selected=null;yaw=-.48;pitch=.25;panX=0;panY=0;zoom=1;document.getElementById('zoomLabel').textContent='100%';document.getElementById('zoomSlider').value=100;document.getElementById('backToMap').style.display='none';document.getElementById('editRegion').style.display='none';renderSectors();renderList();showEmptySelection();draw()};const setOverviewMode=mode=>{overviewMode=mode==='clusters'?'clusters':'regions';returnToMainMap()};const returnToRegionMap=()=>{if(!focusedRegion||overviewMode==='clusters'){returnToMainMap();return}clearRegionHover();focusedCluster=null;selected=null;yaw=-.48;pitch=.25;panX=0;panY=0;zoom=1;document.getElementById('zoomLabel').textContent='100%';document.getElementById('zoomSlider').value=100;const back=document.getElementById('backToMap');back.textContent='← Main map';back.style.display='inline-block';document.getElementById('editRegion').style.display='inline-block';renderSectors();renderList();renderRegionDetails(focusedRegion);draw()};document.getElementById('centerView').onclick=centerView;document.getElementById('resetView').onclick=returnToMainMap;document.getElementById('backToMap').onclick=()=>focusedCluster?returnToRegionMap():returnToMainMap();document.getElementById('editRegion').onclick=()=>{if(focusedRegion)openRegionEditor(focusedRegion)};
-let deviceStorage = false, deviceCapable = false;
+const androidApp = new URLSearchParams(location.search).has('android');
+let deviceStorage = false, deviceCapable = androidApp;
 const modal=document.getElementById('modal');document.getElementById('addLocation').onclick=()=>modal.classList.remove('hidden');document.getElementById('closeModal').onclick=()=>modal.classList.add('hidden');document.getElementById('locationForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),gps=parseGps(f.get('gps')),error=document.getElementById('formError');if(!gps){error.textContent='GPS format not recognized. Use GPS:Name:X:Y:Z:#COLOR:Description:';return}const type=normalizeCategory(f.get('type'));error.textContent='';nodes.push({id:Date.now(),name:gps.name,type,ore:type==='asteroid'?'Unknown':'—',x:gps.x,y:gps.y,z:gps.z,note:f.get('description')||gps.description||'Newly added local GPS entry.',cluster:'Unassigned'});modal.classList.add('hidden');e.target.reset();e.target.elements.type.value='station';renderList();draw()};
 function nearbyDistance(km){return km<1?Math.round(km*1000)+' m':km.toLocaleString(undefined,{maximumFractionDigits:1})+' km'}
 function nearestNodes(position,limit=3){return nodes.map(node=>({node,distance:Math.hypot(node.x-position.x,node.y-position.y,node.z-position.z)/1000})).sort((a,b)=>a.distance-b.distance).slice(0,limit)}
 function nearestCluster(position){return clusters.map(cluster=>({cluster,distance:Math.hypot(position.x/1000-cluster.x,position.y/1000-cluster.y,position.z/1000-cluster.z)})).sort((a,b)=>a.distance-b.distance)[0]}
 
 const positionModal=document.getElementById('positionModal');function openPositionModal(){document.getElementById('positionError').textContent='';document.getElementById('currentGps').value=currentPosition?`GPS:${currentPosition.name}:${currentPosition.x}:${currentPosition.y}:${currentPosition.z}:#FFF08BD2:`:'';positionModal.classList.remove('hidden');document.getElementById('currentGps').focus()}document.getElementById('closePositionModal').onclick=()=>positionModal.classList.add('hidden');document.getElementById('positionForm').onsubmit=e=>{e.preventDefault();const gps=parseGps(new FormData(e.target).get('gps')),error=document.getElementById('positionError');if(!gps){error.textContent='GPS format not recognized. Use GPS:Name:X:Y:Z:#COLOR:';return}currentPosition={name:gps.name,x:gps.x,y:gps.y,z:gps.z};positionModal.classList.add('hidden');returnToMainMap();renderCurrentPosition()};renderCurrentPosition();
-const dbModal=document.getElementById('dbModal');document.getElementById('connectMysql').onclick=()=>dbModal.classList.remove('hidden');document.getElementById('closeDbModal').onclick=()=>dbModal.classList.add('hidden');document.getElementById('dbForm').onsubmit=async e=>{e.preventDefault();const form=e.target,error=document.getElementById('dbError'),button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent='Connecting…';error.textContent='';try{const body=Object.fromEntries(new FormData(form));body.port=Number(body.port);const response=await fetch('/api/connect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let result={};try{result=await response.json()}catch{}if(!response.ok||result.error)throw new Error(result.error||'Connection failed');setDataSource({source:'mysql',device_capable:deviceCapable});await reloadDataSource();dbModal.classList.add('hidden')}catch(err){error.textContent=err.message}finally{button.disabled=false;button.textContent='Connect and import GPS'}};
+const dbModal = document.getElementById('dbModal');
+const dbForm = document.getElementById('dbForm');
+const dbError = document.getElementById('dbError');
+const connectButton = dbForm.querySelector('button[type="submit"]');
 const useDeviceGps = document.getElementById('useDeviceGps');
-useDeviceGps.onclick = async () => {
-  const error = document.getElementById('dbError');
-  const connect = document.querySelector('#dbForm button[type="submit"]');
-  error.textContent = '';
-  useDeviceGps.disabled = connect.disabled = true;
+const reconnectMysql = document.getElementById('reconnectMysql');
+const forgetMysql = document.getElementById('forgetMysql');
+const dbActions = [connectButton, useDeviceGps, reconnectMysql, forgetMysql];
+
+document.getElementById('connectMysql').onclick = async () => {
+  dbModal.classList.remove('hidden');
+  dbError.textContent = '';
+  if (!deviceCapable) return;
+
+  document.getElementById('mysqlLoginHint').textContent =
+    'Spatial Atlas saves successful MySQL logins on this device and reconnects when you reopen the app.';
+  reconnectMysql.hidden = forgetMysql.hidden = true;
   try {
-    const response = await fetch('/api/use-device', {method: 'POST'});
+    const response = await fetch('/api/database-source');
+    if (!response.ok) throw new Error('Could not check the saved MySQL login.');
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Could not open on-device GPS.');
-    setDataSource({source:'device',device_capable:true});
-    await reloadDataSource();
-    dbModal.classList.add('hidden');
-  } catch (failure) {
-    error.textContent = failure.message;
-  } finally {
-    useDeviceGps.disabled = connect.disabled = false;
+    useDeviceGps.hidden = data.source === 'device';
+    reconnectMysql.hidden = forgetMysql.hidden = !data.saved_mysql;
+  } catch (error) {
+    dbError.textContent = error.message;
   }
 };
+
+document.getElementById('closeDbModal').onclick = () => dbModal.classList.add('hidden');
+
+async function changeAtlasSource(path, source, options = {}) {
+  dbError.textContent = '';
+  dbActions.forEach(button => { button.disabled = true; });
+  try {
+    const response = await fetch(path, {...options, method: 'POST'});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Could not change the Atlas data source.');
+    dbForm.elements.password.value = '';
+    setDataSource({source, device_capable: deviceCapable});
+    await reloadDataSource();
+    dbModal.classList.add('hidden');
+  } catch (error) {
+    dbError.textContent = error.message;
+  } finally {
+    dbActions.forEach(button => { button.disabled = false; });
+  }
+}
+
+dbForm.onsubmit = async event => {
+  event.preventDefault();
+  const body = Object.fromEntries(new FormData(dbForm));
+  body.port = Number(body.port);
+  connectButton.textContent = 'Connecting…';
+  await changeAtlasSource('/api/connect', 'mysql', {
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  connectButton.textContent = 'Connect and import GPS';
+};
+useDeviceGps.onclick = () => changeAtlasSource('/api/use-device', 'device');
+reconnectMysql.onclick = () => changeAtlasSource('/api/reconnect-mysql', 'mysql');
+forgetMysql.onclick = () => changeAtlasSource('/api/forget-mysql', 'device');
 setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-US',{hour12:false}),1000);renderSectors();renderList();resize();
 
 loadDatabase();
@@ -296,8 +339,15 @@ function setDataSource(data){
     ? '＋ Save on this device' : '＋ Save to shared atlas';
 }
 
-setInterval(()=>{if(!document.hidden&&document.getElementById('datasetStatus').textContent==='MYSQL CONNECTED')loadDatabase({preserve:true})},MYSQL_SYNC_INTERVAL_MS);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.getElementById('datasetStatus').textContent==='MYSQL CONNECTED')loadDatabase({preserve:true})});
+function syncVisibleAtlas() {
+  if (document.hidden || !window.atlasAccessToken || deviceStorage) return;
+  const status = document.getElementById('datasetStatus').textContent;
+  if (status === 'MYSQL CONNECTED' || (deviceCapable && status === 'MYSQL OFFLINE')) {
+    loadDatabase({preserve: true});
+  }
+}
+setInterval(syncVisibleAtlas, MYSQL_SYNC_INTERVAL_MS);
+document.addEventListener('visibilitychange', syncVisibleAtlas);
 const AUTO_GROUP_GPS_STORAGE='se-gps-auto-group-coded-v1';
 var autoGroupGps=false;
 try{autoGroupGps=localStorage.getItem(AUTO_GROUP_GPS_STORAGE)==='true'}catch{}
@@ -338,7 +388,7 @@ function saveMapLayers(){try{localStorage.setItem(MAP_LAYER_STORAGE,JSON.stringi
 function draw(){refreshProjection();updateViewCube();const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);labelBoxes.length=0;const grad=ctx.createRadialGradient(w*.54,h*.48,0,w*.54,h*.48,w*.72);grad.addColorStop(0,'#101e2b');grad.addColorStop(.48,'#0a1421');grad.addColorStop(1,'#050b14');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);if(layerVisible('stars'))stars(w,h);if(layerVisible('grid'))drawAxisPlanes();let displayCount=0;if(focusedCluster){if(layerVisible('clusters'))drawCluster(focusedCluster);const display=mapDisplayNodes().map(node=>({...node,p:project(...Object.values(world(node)))})).sort((a,b)=>b.p.depth-a.p.depth);if(layerVisible('gps')){const labelsShown={};display.forEach(node=>{const sector=node.cluster||'Unassigned',show=(labelsShown[sector]||0)<4;if(show)labelsShown[sector]=(labelsShown[sector]||0)+1;drawNode({...node,showLabel:show})});displayCount=display.length}}else if(focusedRegion){if(layerVisible('regions'))drawRegion(focusedRegion,true);const sectors=regionClusters(focusedRegion).slice().sort((a,b)=>project(b.x,b.y,b.z).depth-project(a.x,a.y,a.z).depth);if(layerVisible('clusters')){sectors.forEach(cluster=>drawOverviewSector(cluster,hoveredCluster?.name===cluster.name));displayCount=sectors.length}}else if(overviewMode==='clusters'){const sectors=clusters.filter(cluster=>clusterNodes(cluster).length).sort((a,b)=>project(b.x,b.y,b.z).depth-project(a.x,a.y,a.z).depth);if(layerVisible('clusters')){sectors.forEach(cluster=>drawOverviewSector(cluster,hoveredCluster?.name===cluster.name));displayCount=sectors.length}}else{const regionList=overviewRegions().slice().sort((a,b)=>project(b.center.x,b.center.y,b.center.z).depth-project(a.center.x,a.center.y,a.center.z).depth);if(layerVisible('regions')){regionList.forEach(region=>drawRegion(region));regionList.forEach(region=>drawOverviewRegion(region,hoveredRegion?.key===region.key));displayCount=regionList.length}}if(layerVisible('position'))drawCurrentPosition();document.getElementById('visibleNodes').textContent=String(displayCount).padStart(2,'0');document.getElementById('clusterCount').textContent=String(clusters.length).padStart(2,'0');document.getElementById('mapSpan').textContent=formatDistance(projectionExtent*2);updateMapMode();updateScale()}
 function updateRegionHover(event){const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;if(focusedCluster){if(!layerVisible('gps')){if(clearRegionHover())draw();return}const candidate=mapDisplayNodes().map(node=>{const center=project(...Object.values(world(node)));return{node,distance:Math.hypot(center.x-x,center.y-y)}}).filter(item=>item.distance<26).sort((a,b)=>a.distance-b.distance)[0],node=candidate?.node||null,changed=hoveredNode?.id!==node?.id||Boolean(hoveredRegion||hoveredCluster);hoveredRegion=null;hoveredCluster=null;hoveredNode=node;canvas.style.cursor=node?'pointer':'grab';if(node)showGpsTooltip(node,x,y);else{delete mapTooltip.dataset.target;mapTooltip.classList.add('hidden')}if(changed)draw();return}if(focusedRegion||overviewMode==='clusters'){if(!layerVisible('clusters')){if(clearRegionHover())draw();return}const source=focusedRegion?regionClusters(focusedRegion):clusters.filter(cluster=>clusterNodes(cluster).length),candidate=source.map(cluster=>{const center=project(cluster.x,cluster.y,cluster.z);return{cluster,distance:Math.hypot(center.x-x,center.y-y)}}).filter(item=>item.distance<32).sort((a,b)=>a.distance-b.distance)[0],cluster=candidate?.cluster||null,changed=hoveredCluster?.name!==cluster?.name||Boolean(hoveredRegion||hoveredNode);hoveredRegion=null;hoveredCluster=cluster;hoveredNode=null;canvas.style.cursor=cluster?'pointer':'grab';if(cluster)showClusterTooltip(cluster,x,y);else{delete mapTooltip.dataset.target;mapTooltip.classList.add('hidden')}if(changed)draw();return}if(!layerVisible('regions')){if(clearRegionHover())draw();return}const candidate=overviewRegions().map(region=>{const center=project(region.center.x,region.center.y,region.center.z);return{region,distance:Math.hypot(center.x-x,center.y-y)}}).filter(item=>item.distance<34).sort((a,b)=>a.distance-b.distance)[0],region=candidate?.region||null,changed=hoveredRegion?.key!==region?.key||Boolean(hoveredCluster||hoveredNode);hoveredRegion=region;hoveredCluster=null;hoveredNode=null;canvas.style.cursor=region?'pointer':'grab';if(region)showRegionTooltip(region,x,y);else{delete mapTooltip.dataset.target;mapTooltip.classList.add('hidden')}if(changed)draw()}
 function handleMapClick(event){const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;if(!focusedRegion){if(overviewMode==='clusters'){if(!layerVisible('clusters'))return;const candidates=clusters.filter(cluster=>clusterNodes(cluster).length).map(cluster=>{const center=project(cluster.x,cluster.y,cluster.z);return{cluster,distance:Math.hypot(center.x-x,center.y-y)}}).filter(item=>item.distance<40).sort((a,b)=>a.distance-b.distance);if(candidates.length)focusSector(candidates[0].cluster.name);return}if(!layerVisible('regions'))return;const candidates=overviewRegions().map(region=>{const center=project(region.center.x,region.center.y,region.center.z);return{region,distance:Math.hypot(center.x-x,center.y-y)}}).filter(item=>item.distance<42).sort((a,b)=>a.distance-b.distance);if(candidates.length)focusRegion(candidates[0].region.name);return}if(!focusedCluster){if(!layerVisible('clusters'))return;const candidates=regionClusters(focusedRegion).map(cluster=>{const center=project(cluster.x,cluster.y,cluster.z);return{cluster,distance:Math.hypot(center.x-x,center.y-y)}}).filter(item=>item.distance<36).sort((a,b)=>a.distance-b.distance);if(candidates.length)focusSector(candidates[0].cluster.name);return}if(!layerVisible('gps'))return;let hit=null,best=38;mapDisplayNodes().forEach(node=>{const point=project(...Object.values(world(node))),distance=Math.hypot(point.x-x,point.y-y);if(distance<best){best=distance;hit=node}});if(hit)select(hit.id)}
-const mapLayerPanel=document.createElement('section');mapLayerPanel.className='map-layers-panel hidden';mapLayerPanel.id='mapLayersPanel';mapLayerPanel.innerHTML='<span>MAP LAYERS</span>'+[['stars','Stars'],['grid','Grid planes'],['regions','Regions'],['clusters','Clusters'],['gps','GPS signals'],['position','My location']].map(([id,label])=>'<label class="map-layer-option"><span>'+label+'</span><input type="checkbox" data-layer="'+id+'"></label>').join('');document.getElementById('mapStage').append(mapLayerPanel);const mapLayerButton=document.createElement('button');mapLayerButton.type='button';mapLayerButton.className='ghost-btn';mapLayerButton.id='toggleMapLayers';mapLayerButton.textContent='☷ Layers';mapLayerButton.setAttribute('aria-expanded','false');document.querySelector('.topbar>div:last-child').append(mapLayerButton);function renderMapLayers(){mapLayerPanel.querySelectorAll('[data-layer]').forEach(input=>input.checked=layerVisible(input.dataset.layer))}renderMapLayers();mapLayerButton.onclick=()=>{const open=mapLayerPanel.classList.toggle('hidden');mapLayerButton.setAttribute('aria-expanded',String(!open))};mapLayerPanel.querySelectorAll('[data-layer]').forEach(input=>input.onchange=()=>{mapLayers[input.dataset.layer]=input.checked;saveMapLayers();renderMapLayers();clearRegionHover();draw()});
+const mapLayerPanel=document.createElement('section');mapLayerPanel.className='map-layers-panel hidden';mapLayerPanel.id='mapLayersPanel';mapLayerPanel.innerHTML='<span>MAP LAYERS</span>'+[['stars','Stars &amp; nebulae'],['grid','Grid planes'],['regions','Regions'],['clusters','Clusters'],['gps','GPS signals'],['position','My location']].map(([id,label])=>'<label class="map-layer-option"><span>'+label+'</span><input type="checkbox" data-layer="'+id+'"></label>').join('');document.getElementById('mapStage').append(mapLayerPanel);const mapLayerButton=document.createElement('button');mapLayerButton.type='button';mapLayerButton.className='ghost-btn';mapLayerButton.id='toggleMapLayers';mapLayerButton.textContent='☷ Layers';mapLayerButton.setAttribute('aria-expanded','false');document.querySelector('.topbar>div:last-child').append(mapLayerButton);function renderMapLayers(){mapLayerPanel.querySelectorAll('[data-layer]').forEach(input=>input.checked=layerVisible(input.dataset.layer))}renderMapLayers();mapLayerButton.onclick=()=>{const open=mapLayerPanel.classList.toggle('hidden');mapLayerButton.setAttribute('aria-expanded',String(!open))};mapLayerPanel.querySelectorAll('[data-layer]').forEach(input=>input.onchange=()=>{mapLayers[input.dataset.layer]=input.checked;saveMapLayers();renderMapLayers();clearRegionHover();draw()});
 const ACTIVITY_STORAGE='se-gps-change-activity-v1',ACTIVITY_SNAPSHOT_STORAGE='se-gps-database-snapshot-v1';
 function readStoredJson(key,fallback){try{const value=JSON.parse(localStorage.getItem(key)||'');return value??fallback}catch{return fallback}}
 var activityEntries=readStoredJson(ACTIVITY_STORAGE,[]),databaseActivitySnapshot=readStoredJson(ACTIVITY_SNAPSHOT_STORAGE,null);
@@ -465,7 +515,7 @@ openClusterEditor=function(cluster){atlasBaseOpenClusterEditor(cluster);setMarke
 const atlasBaseDrawNode=drawNode;
 drawNode=function(node){atlasBaseDrawNode(focusedCluster?{...node,showLabel:true}:node)};
 draw=function(){atlasBaseDraw();if(layerVisible('hazards'))drawRouteHazards()};
-function setupHazardMapLayer(){mapLayerPanel.innerHTML='<span>MAP LAYERS</span>'+[['stars','Stars'],['grid','Grid planes'],['hazards','Route hazards'],['regions','Regions'],['clusters','Clusters'],['gps','GPS signals'],['position','My location']].map(item=>'<label class="map-layer-option"><span>'+item[1]+'</span><input type="checkbox" data-layer="'+item[0]+'"></label>').join('');renderMapLayers();mapLayerPanel.querySelectorAll('[data-layer]').forEach(input=>input.onchange=()=>{mapLayers[input.dataset.layer]=input.checked;saveMapLayers();renderMapLayers();clearRegionHover();draw()})}
+function setupHazardMapLayer(){mapLayerPanel.innerHTML='<span>MAP LAYERS</span>'+[['stars','Stars &amp; nebulae'],['grid','Grid planes'],['hazards','Route hazards'],['regions','Regions'],['clusters','Clusters'],['gps','GPS signals'],['position','My location']].map(item=>'<label class="map-layer-option"><span>'+item[1]+'</span><input type="checkbox" data-layer="'+item[0]+'"></label>').join('');renderMapLayers();mapLayerPanel.querySelectorAll('[data-layer]').forEach(input=>input.onchange=()=>{mapLayers[input.dataset.layer]=input.checked;saveMapLayers();renderMapLayers();clearRegionHover();draw()})}
 function nodeResources(node){const raw=String(node?.ore||'').trim();if(!raw||raw==='—'||raw.toLowerCase()==='unknown')return[];return raw.split(/[;,|/]+/).map(value=>value.trim()).filter(value=>value&&value.toLowerCase()!=='unknown')}
 function resourceCatalog(){const catalog=new Map();nodes.filter(node=>normalizeCategory(node.type,node.ore)==='asteroid').forEach(node=>nodeResources(node).forEach(resource=>catalog.set(resource,(catalog.get(resource)||0)+1)));return[...catalog].map(item=>({name:item[0],count:item[1]})).sort((a,b)=>a.name.localeCompare(b.name))}
 function resourceMatches(){return activeResource?nodes.filter(node=>nodeResources(node).includes(activeResource)):[]}
